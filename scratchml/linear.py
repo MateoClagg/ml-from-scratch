@@ -8,12 +8,15 @@ def MSE(t_target, y_predicted):
 def GradDescent(t_target, x_input, l_learning_rate):
     X = np.column_stack([np.ones(len(x_input)), x_input])
     w = np.zeros(len(X[1]))
-    epochs = 100
+    epochs = 100000
     for e in range(epochs):
         y_pred = X @ w
         err = t_target - y_pred
+        loss = MSE(t_target, y_pred)
         dw_loss = -1 / len(X) * (X.T @ err)
         w -= l_learning_rate * dw_loss
+        if e % 10000 == 0:
+            print(f'Epoch: {e}, Loss: {loss}')
     return w
 
 
