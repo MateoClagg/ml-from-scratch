@@ -15,3 +15,9 @@ def GradDescent(t_target, x_input, l_learning_rate):
         dw_loss = -1 / len(X) * (X.T @ err)
         w -= l_learning_rate * dw_loss
     return w
+
+
+def LinRegression(X, t):
+    X = np.column_stack([np.ones(len(X)), X])
+    w = np.linalg.inv(X.T @ X) @ X.T @ t
+    return w
