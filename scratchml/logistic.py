@@ -32,7 +32,7 @@ def gradientDescent(activation_func, cost_func, w, X, t, epochs, learning_rate):
 
 def LogisticRegression(t_target, x_input, epochs, l_learning_rate):
     X = np.column_stack((np.ones(len(x_input)), x_input))
-    w = np.zeros(len(X[1]))
+    w = np.zeros(len(X[0]))
     w, costs = gradientDescent(Sigmoid, BinaryCrossEntropy, w, X, t_target, epochs, l_learning_rate)
     return (w, costs)
 
@@ -42,5 +42,14 @@ def ClassificationRate(m_model_params, x_input, t_target):
     z = X @ m_model_params
     p = Sigmoid(z)
     pred = np.where(p > 0.5, 1, 0)
-    CR = np.sum(pred == t_target) / len(pred)
-    return CR
+    return np.sum(pred == t_target) / len(pred)
+
+
+def Softmax(Z):
+    Z = Z - np.max(Z, axis=1, keepdims=True)
+    exp_z = np.exp(Z)
+    return exp_z / np.sum(exp_z, axis=1, keepdims=True)
+
+
+def SoftmaxCrossEntropy(P, T_onehot):
+    return -(1 / len(P)) * np.sum(T_onehot * np.log(P + 1e-08))
