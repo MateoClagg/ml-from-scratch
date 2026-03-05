@@ -53,3 +53,24 @@ def Softmax(Z):
 
 def SoftmaxCrossEntropy(P, T_onehot):
     return -(1 / len(P)) * np.sum(T_onehot * np.log(P + 1e-08))
+
+
+def LogRegMultClass(t_target, x_input, epochs, l_learning_rate):
+    n, m = x_input.shape
+    X = np.column_stack([np.ones(n), x_input])
+    classes = np.unique(t_target)
+    k = len(classes)
+    T_onehot = np.zeros((n, k))
+    for i, cls in enumerate(classes):
+        T_onehot[t_target == cls, i] = 1
+    W = np.zeros((m + 1, k))
+    W, costs = gradientDescent(Softmax, SoftmaxCrossEntropy, W, X, T_onehot, epochs, l_learning_rate)
+    return (W, costs, classes)
+
+
+def ClassificationRateMultiClass(W, classes, x_input, t_target):
+    X = np.column_stack((np.ones(len(x_input)), x_input))
+    Z = X @ W
+    p = Softmax(Z)
+    pred = classes[np.argmax(p, axis=1)]
+    return np.sum(pred == t_target) / len(t_target)
