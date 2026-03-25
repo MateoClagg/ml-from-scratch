@@ -19,7 +19,7 @@ def PCA(barX, mu):
     k = InfoRecov(barX, mu)
     U, _, _ = np.linalg.svd(barX, full_matrices=False)
     u_pca = U[:, :k]
-    return u_pca
+    return (u_pca, k)
 
 
 def DataProjection(barX, u_pca):
