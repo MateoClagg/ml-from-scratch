@@ -56,3 +56,11 @@ def DT_predict(node, d_sample):
         return DT_predict(node['left'], d_sample)
     else:
         return DT_predict(node['right'], d_sample)
+
+
+def accuracy(X_test, y_test, tree):
+    error = []
+    for i, sample in enumerate(X_test):
+        pred = DT_predict(tree, sample)
+        error.append(y_test[i] == pred)
+    return sum(error) / len(error)
