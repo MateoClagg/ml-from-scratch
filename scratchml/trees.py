@@ -16,3 +16,34 @@ def C_Entropy(y_left, y_right):
 
 def IG(y, y_left, y_right):
     return Entropy(y) - C_Entropy(y_left, y_right)
+
+
+def BuildTree(X, y, depth, max_depth, min_samples):
+    if len(np.unique(y)) == 1:
+        return {'leaf': True, 'prediction': y[0]}
+    if depth >= max_depth or len(y) <= min_samples:
+        labels, counts = np.unique(y, return_counts=True)
+        pred = labels[np.argmax(counts)]
+        return {'leaf': True, 'prediction': pred}
+    best_f, best_t, best_IG = (None, None, -1)
+    for f in range(X.shape[1]):
+        sorted_unique = np.unique(X[:, f])
+        thresholds = (sorted_unique[:-1] + sorted_unique[1:]) / 2
+        for t in thresholds:
+            mask = X[:, f] <= t
+            y_left, y_right = (y[mask], y[~mask])
+            gain = IG(y, y_left, y_right)
+            if gain > best_IG:
+                best_IG = gain
+                best_f = f
+                best_t = t
+    if best_IG <= 0:
+        labels, counts = np.unique(y, return_counts=True)
+        pred = labels[np.argmax(counts)]
+        return {'leaf': True, 'prediction': pred}
+    split_mask = X[:, best_f] <= best_t
+    X_left, X_right = (X[split_mask], X[~split_mask])
+    y_left, y_right = (y[split_mask], y[~split_mask])
+    left = BuildTree(X_left, y_left, depth + 1, max_depth, min_samples)
+    right = BuildTree(X_right, y_right, depth + 1, max_depth, min_samples)
+    return {'leaf': False, 'feature': best_f, 'threshold': best_t, 'left': left, 'right': right}
