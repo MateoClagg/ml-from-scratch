@@ -47,3 +47,12 @@ def BuildTree(X, y, depth, max_depth, min_samples):
     left = BuildTree(X_left, y_left, depth + 1, max_depth, min_samples)
     right = BuildTree(X_right, y_right, depth + 1, max_depth, min_samples)
     return {'leaf': False, 'feature': best_f, 'threshold': best_t, 'left': left, 'right': right}
+
+
+def DT_predict(node, d_sample):
+    if node['leaf'] == True:
+        return node['prediction']
+    if d_sample[node['feature']] <= node['threshold']:
+        return DT_predict(node['left'], d_sample)
+    else:
+        return DT_predict(node['right'], d_sample)
