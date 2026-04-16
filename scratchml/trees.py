@@ -64,3 +64,23 @@ def accuracy(X_test, y_test, tree):
         pred = DT_predict(tree, sample)
         error.append(y_test[i] == pred)
     return sum(error) / len(error)
+
+
+def RandomForest(X, y, numTrees, max_depth, min_samples):
+    forest = []
+    for i in range(numTrees):
+        idx = np.random.choice(len(X), size=len(X), replace=True)
+        X_boot = X[idx]
+        y_boot = y[idx]
+        forest.append(BuildTree(X_boot, y_boot, 0, max_depth, min_samples))
+    return forest
+
+
+def RF_predict(X_test, forest):
+    predictions = []
+    for sample in X_test:
+        sample_votes = []
+        for tree in forest:
+            sample_votes.append(DT_predict(tree, sample))
+        predictions.append(np.bincount(sample_votes).argmax())
+    return predictions
