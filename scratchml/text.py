@@ -28,3 +28,13 @@ def compute_idf(reviews, vocab_list):
             if word in doc:
                 word_doc_count[word] += 1
     return np.array([np.log(len(reviews) / (1 + word_doc_count[word])) for word in vocab_list])
+
+
+def tfidf_encode(review_text, vocab_list, idf_values):
+    translator = str.maketrans('', '', string.punctuation)
+    clean_text = review_text.translate(translator).lower()
+    word_list = clean_text.split(' ')
+    word_freq = Counter(word_list)
+    tf_values = np.array([word_freq[word] / len(word_list) for word in vocab_list])
+    tf_idf = tf_values * idf_values
+    return tf_idf
