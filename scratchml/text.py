@@ -17,3 +17,14 @@ def bag_of_words_encode(review_text, vocab_list):
     word_list = clean_text.split(' ')
     word_freq = Counter(word_list)
     return np.array([word_freq[word] for word in vocab_list])
+
+
+def compute_idf(reviews, vocab_list):
+    translator = str.maketrans('', '', string.punctuation)
+    cleaned_split_reviews = [text.translate(translator).lower().split(' ') for text in reviews]
+    word_doc_count = defaultdict(int)
+    for word in vocab_list:
+        for doc in cleaned_split_reviews:
+            if word in doc:
+                word_doc_count[word] += 1
+    return np.array([np.log(len(reviews) / (1 + word_doc_count[word])) for word in vocab_list])
