@@ -1,76 +1,36 @@
 import numpy as np
 
-
-def SS(data, x_train):
-    training_mean = np.mean(x_train, axis=0)
-    training_std = np.std(x_train, axis=0)
-    ss_data = (data - training_mean) / training_std
-    return ss_data
+from ._data import matrix, paired
 
 
-def Sigmoid(z):
-    return 1.0 / (1.0 + np.exp(-1.0 * z))
+def softmax(logits):
+    z = matrix(logits)
+    exp = np.exp(z - z.max(axis=1, keepdims=True))
+    return exp / exp.sum(axis=1, keepdims=True)
 
 
-def BinaryCrossEntropy(p, t):
-    return -1.0 * np.sum(t * np.log(p + 1e-08) + (1 - t) * np.log(1 - p + 1e-08)) / len(p)
+class LogisticRegression:
+    """Multinomial logistic regression, including two-class problems."""
 
+    def __init__(self, steps=500, rate=0.1):
+        self.steps, self.rate = steps, rate
 
-def gradientDescent(activation_func, cost_func, w, X, t, epochs, learning_rate):
-    costs = []
-    for e in range(epochs):
-        z = X @ w
-        p = activation_func(z)
-        error = p - t
-        cost = cost_func(p, t)
-        dw = X.T @ error / len(X)
-        w -= dw * learning_rate
-        if e % 1000 == 0:
-            costs.append((e, cost))
-    return (w, costs)
+    def fit(self, x, y):
+        x, y = paired(x, y)
+        self.classes_, index = np.unique(y, return_inverse=True)
+        if len(self.classes_) < 2 or self.steps < 1 or self.rate <= 0:
+            raise ValueError("Need two or more classes and positive steps and rate")
+        targets = np.eye(len(self.classes_))[index]
+        self.coef_ = np.zeros((x.shape[1], len(self.classes_)))
+        self.intercept_ = np.zeros(len(self.classes_))
+        for _ in range(self.steps):
+            error = self.predict_proba(x) - targets
+            self.coef_ -= self.rate * (x.T @ error) / len(x)
+            self.intercept_ -= self.rate * error.mean(axis=0)
+        return self
 
+    def predict_proba(self, x):
+        return softmax(matrix(x, len(self.coef_)) @ self.coef_ + self.intercept_)
 
-def LogisticRegression(t_target, x_input, epochs, l_learning_rate):
-    X = np.column_stack((np.ones(len(x_input)), x_input))
-    w = np.zeros(len(X[0]))
-    w, costs = gradientDescent(Sigmoid, BinaryCrossEntropy, w, X, t_target, epochs, l_learning_rate)
-    return (w, costs)
-
-
-def ClassificationRate(m_model_params, x_input, t_target):
-    X = np.column_stack((np.ones(len(x_input)), x_input))
-    z = X @ m_model_params
-    p = Sigmoid(z)
-    pred = np.where(p > 0.5, 1, 0)
-    return np.sum(pred == t_target) / len(pred)
-
-
-def Softmax(Z):
-    Z = Z - np.max(Z, axis=1, keepdims=True)
-    exp_z = np.exp(Z)
-    return exp_z / np.sum(exp_z, axis=1, keepdims=True)
-
-
-def SoftmaxCrossEntropy(P, T_onehot):
-    return -(1 / len(P)) * np.sum(T_onehot * np.log(P + 1e-08))
-
-
-def LogRegMultClass(t_target, x_input, epochs, l_learning_rate):
-    n, m = x_input.shape
-    X = np.column_stack([np.ones(n), x_input])
-    classes = np.unique(t_target)
-    k = len(classes)
-    T_onehot = np.zeros((n, k))
-    for i, cls in enumerate(classes):
-        T_onehot[t_target == cls, i] = 1
-    W = np.zeros((m + 1, k))
-    W, costs = gradientDescent(Softmax, SoftmaxCrossEntropy, W, X, T_onehot, epochs, l_learning_rate)
-    return (W, costs, classes)
-
-
-def ClassificationRateMultiClass(W, classes, x_input, t_target):
-    X = np.column_stack((np.ones(len(x_input)), x_input))
-    Z = X @ W
-    p = Softmax(Z)
-    pred = classes[np.argmax(p, axis=1)]
-    return np.sum(pred == t_target) / len(t_target)
+    def predict(self, x):
+        return self.classes_[self.predict_proba(x).argmax(axis=1)]

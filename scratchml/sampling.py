@@ -1,22 +1,18 @@
 import numpy as np
 
 
-def train_test_split(x_input, t_target, train_size=0.8):
-    classes = np.unique(t_target)
-    train_indices, test_indices = ([], [])
-    rng = np.random.default_rng()
-    for cls in classes:
-        cls_indices = np.where(t_target == cls)[0]
-        rng.shuffle(cls_indices)
-        split_idx = int(len(cls_indices) * train_size)
-        train_indices.append(cls_indices[:split_idx])
-        test_indices.append(cls_indices[split_idx:])
-    train_indices = np.concatenate(train_indices)
-    test_indices = np.concatenate(test_indices)
-    rng.shuffle(train_indices)
-    rng.shuffle(test_indices)
-    x_train = x_input[train_indices]
-    t_train = t_target[train_indices]
-    x_test = x_input[test_indices]
-    t_test = t_target[test_indices]
-    return (x_train, x_test, t_train, t_test)
+def stratified_split(y, test_fraction=0.2, seed=42):
+    """Return shuffled train and test indices with every class in both sets."""
+    y = np.asarray(y)
+    if y.ndim != 1 or not len(y) or not 0 < test_fraction < 1:
+        raise ValueError("Expected a label vector and a fraction between 0 and 1")
+    rng = np.random.default_rng(seed)
+    train, test = [], []
+    for label in np.unique(y):
+        idx = rng.permutation(np.flatnonzero(y == label))
+        if len(idx) < 2:
+            raise ValueError("Each class needs two or more samples")
+        cut = min(len(idx) - 1, max(1, round(len(idx) * test_fraction)))
+        test.extend(idx[:cut])
+        train.extend(idx[cut:])
+    return rng.permutation(train), rng.permutation(test)

@@ -1,26 +1,32 @@
 import numpy as np
 
-
-def MSE(t_target, y_predicted):
-    return sum((t_target - y_predicted) ** 2) / len(t_target)
+from ._data import matrix, paired
 
 
-def GradDescent(t_target, x_input, l_learning_rate):
-    X = np.column_stack([np.ones(len(x_input)), x_input])
-    w = np.zeros(len(X[1]))
-    epochs = 100000
-    for e in range(epochs):
-        y_pred = X @ w
-        err = t_target - y_pred
-        loss = MSE(t_target, y_pred)
-        dw_loss = -1 / len(X) * (X.T @ err)
-        w -= l_learning_rate * dw_loss
-        if e % 10000 == 0:
-            print(f'Epoch: {e}, Loss: {loss}')
-    return w
+class LinearRegression:
+    """Fit by least squares or gradient descent on half the mean squared error."""
 
+    def __init__(self, solver="lstsq", steps=1000, rate=0.05):
+        self.solver, self.steps, self.rate = solver, steps, rate
 
-def LinRegression(X, t):
-    X = np.column_stack([np.ones(len(X)), X])
-    w = np.linalg.inv(X.T @ X) @ X.T @ t
-    return w
+    def fit(self, x, y):
+        x, y = paired(x, y)
+        design = np.column_stack([np.ones(len(x)), x])
+        self.losses_ = []
+        if self.solver == "lstsq":
+            weights = np.linalg.lstsq(design, y, rcond=None)[0]
+        elif self.solver == "gd" and self.steps > 0 and self.rate > 0:
+            weights = np.zeros(design.shape[1])
+            for _ in range(self.steps):
+                error = design @ weights - y
+                self.losses_.append(np.mean(error**2) / 2)
+                weights -= self.rate * (design.T @ error) / len(x)
+                if not np.isfinite(weights).all():
+                    raise FloatingPointError("Scale the features or lower the learning rate")
+        else:
+            raise ValueError("Use lstsq or gd with positive steps and rate")
+        self.intercept_, self.coef_ = weights[0], weights[1:]
+        return self
+
+    def predict(self, x):
+        return matrix(x, len(self.coef_)) @ self.coef_ + self.intercept_
