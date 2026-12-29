@@ -11,6 +11,7 @@ dependencies = ["numpy>=1.26"]
 
 [project.optional-dependencies]
 compare = ["scikit-learn>=1.5"]
+plot = ["scikit-learn>=1.5", "matplotlib>=3.8"]
 
 [tool.setuptools]
 packages = ["scratchml"]

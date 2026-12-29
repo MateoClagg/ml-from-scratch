@@ -41,11 +41,15 @@ def low_variance_signal():
     tr, te = stratified_split(y)
     pca, lda = PCA(0.95).fit(x[tr]), LDA().fit(x[tr], y[tr])
     print(f"PCA retained {pca.retained_:.2%}")
+    results = {}
     for name, projection in [("PCA", pca), ("LDA", lda)]:
         z = projection.transform(x)
         z /= z[tr].std(axis=0)
         pred = LogisticRegression().fit(z[tr], y[tr]).predict(z[te])
-        print(name, f"{np.mean(pred == y[te]):.1%}")
+        accuracy = np.mean(pred == y[te])
+        print(name, f"{accuracy:.1%}")
+        results[name] = z[te, 0], accuracy
+    return y[te], results
 
 
 if __name__ == "__main__":
