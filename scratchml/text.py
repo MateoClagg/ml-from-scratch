@@ -40,3 +40,18 @@ class Vectorizer:
         if self.mode == "tfidf":
             return x / np.maximum(x.sum(axis=1, keepdims=True), 1) * self.idf_
         return x
+
+
+def word_embeddings(counts, dimensions=2):
+    """Return U_k S_k for a word-by-document matrix built from document rows.
+
+    Output row i belongs to the term at column i of the input. The sign of
+    each singular vector is arbitrary, so compare distances across runs.
+    """
+    from ._data import matrix
+
+    counts = matrix(counts)
+    if (counts < 0).any() or not 1 <= dimensions <= min(counts.shape):
+        raise ValueError("Need nonnegative counts and a valid embedding dimension")
+    u, s, _ = np.linalg.svd(counts.T, full_matrices=False)
+    return u[:, :dimensions] * s[:dimensions]
