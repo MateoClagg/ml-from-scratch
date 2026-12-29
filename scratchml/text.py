@@ -1,40 +1,42 @@
-import string
-from collections import Counter, defaultdict
-
+import re
+from collections import Counter
 import numpy as np
 
 
-def one_hot_encode(review_text, vocab_list):
-    translator = str.maketrans('', '', string.punctuation)
-    clean_text = review_text.translate(translator).lower()
-    word_list = clean_text.split(' ')
-    return np.array([1 if word in word_list else 0 for word in vocab_list])
+def _tokens(doc):
+    return re.findall(r"\w+", doc.lower())
 
 
-def bag_of_words_encode(review_text, vocab_list):
-    translator = str.maketrans('', '', string.punctuation)
-    clean_text = review_text.translate(translator).lower()
-    word_list = clean_text.split(' ')
-    word_freq = Counter(word_list)
-    return np.array([word_freq[word] for word in vocab_list])
+class Vectorizer:
+    """Dense text features for small corpora, with a fixed training vocabulary."""
 
+    def __init__(self, mode="count"):
+        if mode not in ("count", "binary", "tfidf"):
+            raise ValueError("Choose binary, count or tfidf")
+        self.mode = mode
 
-def compute_idf(reviews, vocab_list):
-    translator = str.maketrans('', '', string.punctuation)
-    cleaned_split_reviews = [text.translate(translator).lower().split(' ') for text in reviews]
-    word_doc_count = defaultdict(int)
-    for word in vocab_list:
-        for doc in cleaned_split_reviews:
-            if word in doc:
-                word_doc_count[word] += 1
-    return np.array([np.log(len(reviews) / (1 + word_doc_count[word])) for word in vocab_list])
+    def fit(self, docs):
+        frequencies = Counter()
+        n = 0
+        for doc in docs:
+            frequencies.update(set(_tokens(doc)))
+            n += 1
+        if not frequencies:
+            raise ValueError("Empty vocabulary")
+        self.vocab_ = {w: i for i, w in enumerate(sorted(frequencies))}
+        df = np.array([frequencies[w] for w in self.vocab_])
+        self.idf_ = 1 + np.log((1 + n) / (1 + df))
+        return self
 
-
-def tfidf_encode(review_text, vocab_list, idf_values):
-    translator = str.maketrans('', '', string.punctuation)
-    clean_text = review_text.translate(translator).lower()
-    word_list = clean_text.split(' ')
-    word_freq = Counter(word_list)
-    tf_values = np.array([word_freq[word] / len(word_list) for word in vocab_list])
-    tf_idf = tf_values * idf_values
-    return tf_idf
+    def transform(self, docs):
+        docs = list(docs)
+        x = np.zeros((len(docs), len(self.vocab_)))
+        for row, doc in enumerate(docs):
+            for word, count in Counter(_tokens(doc)).items():
+                if word in self.vocab_:
+                    x[row, self.vocab_[word]] = count
+        if self.mode == "binary":
+            return (x > 0).astype(float)
+        if self.mode == "tfidf":
+            return x / np.maximum(x.sum(axis=1, keepdims=True), 1) * self.idf_
+        return x

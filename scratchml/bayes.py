@@ -1,36 +1,27 @@
 import numpy as np
 
-
-def train_classifier(X_train, y_train, **hyperparams):
-    alpha = hyperparams.get('alpha', 1.0)
-    X_train = np.clip(X_train, 0, None)
-    classes, counts = np.unique(y_train, return_counts=True)
-    class_priors = counts / len(y_train)
-    log_priors = np.log(class_priors)
-    log_likelihoods = np.zeros((5, 256))
-    for cls_idx, k in enumerate(classes):
-        class_mask = y_train == k
-        word_counts = X_train[class_mask].sum(axis=0)
-        total_words = X_train[class_mask].sum()
-        log_likelihoods[cls_idx] = np.log(word_counts + alpha) - np.log(total_words + alpha * X_train.shape[1])
-    model_params = {'log_priors': log_priors, 'log_likelihoods': log_likelihoods, 'classes': classes}
-    return model_params
+from ._data import matrix, paired
 
 
-def predict_classifier(X_test, model_params):
-    predictions = np.zeros(len(X_test))
-    scores = X_test @ model_params['log_likelihoods'].T + model_params['log_priors']
-    classes = model_params['classes']
-    predictions = classes[scores.argmax(axis=1)]
-    return predictions.astype(int)
+class MultinomialNB:
+    """Additive smoothing and log-space scoring for nonnegative features."""
 
+    def __init__(self, alpha=1.0):
+        self.alpha = alpha
 
-def compute_accuracy(y_true, y_pred):
-    return np.mean(y_true == y_pred)
+    def fit(self, x, y):
+        x, y = paired(x, y)
+        if self.alpha <= 0 or (x < 0).any():
+            raise ValueError("Need positive smoothing and nonnegative features")
+        self.classes_, counts = np.unique(y, return_counts=True)
+        self.log_prior_ = np.log(counts / len(y))
+        totals = np.stack([x[y == c].sum(axis=0) for c in self.classes_]) + self.alpha
+        self.log_prob_ = np.log(totals / totals.sum(axis=1, keepdims=True))
+        return self
 
-
-def compute_confusion_matrix(y_true, y_pred, n_classes=5):
-    conf_matrix = np.zeros((n_classes, n_classes), dtype=int)
-    for true_label, pred_label in zip(y_true, y_pred):
-        conf_matrix[int(true_label) - 1, int(pred_label) - 1] += 1
-    return conf_matrix
+    def predict(self, x):
+        x = matrix(x, self.log_prob_.shape[1])
+        if (x < 0).any():
+            raise ValueError("Negative features are invalid")
+        scores = x @ self.log_prob_.T + self.log_prior_
+        return self.classes_[scores.argmax(axis=1)]
