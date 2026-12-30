@@ -20,6 +20,8 @@ I expected TF-IDF to beat raw counts because it downweights common words. In my 
 
 My first guess was review length. The misclassified reviews averaged 13.0 words and the correctly classified ones averaged 11.8. That didn't give me much evidence for the explanation. A better next test would hold the folds and vocabulary fixed and compare each word's contribution to the score before and after weighting. The [worked example](MATH.md#multinomial-naive-bayes) shows how to inspect that score.
 
+I reran the comparison with the same vocabulary and folds for each weighting. The original IDF formula averaged 99.24% and the smoothed version reached 100%. [See the controlled comparison and pose results](experiments/README.md) or [run the notebook](experiments/lab.ipynb).
+
 ## Try it
 
 Python 3.10+ and NumPy are enough for the models and tests.
