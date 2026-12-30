@@ -1,6 +1,6 @@
 # From equations to NumPy
 
-Each row of $X$ represents one observation. Each column represents a feature. The [equation tests](test_math.py) check intermediate quantities that a final accuracy score can hide.
+Each row of $X$ represents one observation. Each column represents a feature. The [equation tests](tests/test_math.py) check intermediate quantities that a final accuracy score can hide.
 
 ## Multinomial Naive Bayes
 
